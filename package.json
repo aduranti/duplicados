@@ -1,0 +1,41 @@
+{
+  "name": "imagens-duplicadas",
+  "version": "0.1.0",
+  "description": "Localiza imagens duplicadas (cópias exatas e semelhantes) e permite escolher quais excluir",
+  "productName": "Imagens Duplicadas",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "testar": "node scripts/testar-scanner.js",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "br.local.imagens-duplicadas",
+    "productName": "Imagens Duplicadas",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/sharp/**/*",
+      "node_modules/@img/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  }
+}

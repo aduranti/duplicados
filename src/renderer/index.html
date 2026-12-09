@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'">
+  <title>Imagens Duplicadas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="barra">
+    <button id="btnPasta">Escolher pasta…</button>
+    <span id="pasta" class="pasta">Nenhuma pasta selecionada</span>
+    <label><input type="checkbox" id="chkSub" checked> Incluir subpastas</label>
+    <label><input type="checkbox" id="chkSemelhantes" checked> Incluir semelhantes</label>
+    <label class="tolerancia" title="Quanto maior, mais diferenças são aceitas entre imagens semelhantes">
+      Tolerância <input type="range" id="limiar" min="1" max="7" value="5"> <span id="limiarValor">5</span>
+    </label>
+    <button id="btnAnalisar" class="primario" disabled>Analisar</button>
+    <button id="btnCancelar" hidden>Cancelar</button>
+  </header>
+
+  <div id="progresso" class="progresso" hidden>
+    <div class="trilho"><div id="barra" class="preenchido"></div></div>
+    <span id="progressoTexto"></span>
+  </div>
+
+  <div id="resumo" class="resumo" hidden></div>
+
+  <main>
+    <aside id="listaGrupos" class="lista"></aside>
+    <section id="comparacao" class="comparacao">
+      <div class="vazio">Escolha uma pasta e clique em <strong>Analisar</strong>.</div>
+    </section>
+  </main>
+
+  <footer id="barraSelecao" class="barra-selecao" hidden>
+    <span id="selecaoTexto"></span>
+    <button id="btnMarcarExatas" title="Marca todas as cópias exatas, mantendo a sugerida de cada grupo">Marcar todas as cópias exatas</button>
+    <button id="btnLimparSelecao" class="link">Limpar seleção</button>
+    <button id="btnExcluirMarcadas" class="perigo-cheio">Excluir marcadas</button>
+  </footer>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <div id="zoom" class="zoom" hidden><img id="zoomImg" alt=""></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
