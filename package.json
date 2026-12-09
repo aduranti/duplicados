@@ -14,7 +14,8 @@
     "appId": "br.local.imagens-duplicadas",
     "productName": "Imagens Duplicadas",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "files": [
       "src/**/*",
@@ -28,7 +29,19 @@
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Imagens Duplicadas",
+      "artifactName": "Imagens-Duplicadas-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Imagens-Duplicadas-Portatil-${version}.${ext}"
     }
   },
   "dependencies": {
@@ -37,5 +50,6 @@
   "devDependencies": {
     "electron": "^45.6.2",
     "electron-builder": "^26.18.0"
-  }
+  },
+  "author": "aduranti"
 }

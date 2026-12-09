@@ -16,6 +16,15 @@ npm run testar   # testa o núcleo da análise com imagens geradas
 npm run dist     # gera o instalador e a versão portátil em dist/
 ```
 
+## Instalador
+
+`npm run dist` gera em `dist/`:
+
+- `Imagens-Duplicadas-Setup-<versão>.exe`: instalador, com escolha da pasta e atalhos na Área de Trabalho e no Menu Iniciar
+- `Imagens-Duplicadas-Portatil-<versão>.exe`: roda sem instalar
+
+Os executáveis não são assinados. Na primeira execução o Windows SmartScreen exibe um aviso; clique em **Mais informações → Executar assim mesmo**. O ícone fica em `build/icon.svg` (fonte) e `build/icon.png`.
+
 ## Estrutura
 
 - `src/scanner.js`: núcleo da análise, sem dependência do Electron
