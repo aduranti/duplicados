@@ -93,21 +93,28 @@ ipcMain.handle('mostrar-na-pasta', (_e, caminho) => {
   if (caminhosAnalisados.has(caminho)) shell.showItemInFolder(caminho);
 });
 
-ipcMain.handle('excluir', async (_e, caminhos) => {
+ipcMain.handle('excluir', async (_e, caminhos, opcoes = {}) => {
   const validos = (Array.isArray(caminhos) ? caminhos : []).filter((c) => caminhosAnalisados.has(c));
   if (!validos.length) return { cancelado: true };
 
   const nomes = validos.map((c) => path.basename(c));
   let lista = '';
-  if (validos.length > 1) {
+  if (typeof opcoes.detalhe === 'string') {
+    lista = `${opcoes.detalhe.slice(0, 2000)}\n\n`;
+  } else if (validos.length > 1) {
     lista = nomes.slice(0, 10).join('\n');
     if (validos.length > 10) lista += `\n… e mais ${validos.length - 10}`;
     lista += '\n\n';
   }
   const { response } = await dialog.showMessageBox(janela, {
     type: 'warning',
-    title: 'Excluir imagens',
-    message: validos.length === 1 ? `Excluir "${nomes[0]}"?` : `Excluir ${validos.length} imagens?`,
+    title: typeof opcoes.titulo === 'string' ? opcoes.titulo.slice(0, 100) : 'Excluir imagens',
+    message:
+      typeof opcoes.mensagem === 'string'
+        ? opcoes.mensagem.slice(0, 300)
+        : validos.length === 1
+          ? `Excluir "${nomes[0]}"?`
+          : `Excluir ${validos.length} imagens?`,
     detail: `${lista}Os arquivos serão movidos para a Lixeira do Windows e poderão ser restaurados.`,
     buttons: ['Mover para a Lixeira', 'Cancelar'],
     defaultId: 1,
@@ -118,7 +125,13 @@ ipcMain.handle('excluir', async (_e, caminhos) => {
 
   const excluidos = [];
   const falhas = [];
-  for (const c of validos) {
+  let ultimoEnvio = 0;
+  for (const [k, c] of validos.entries()) {
+    const agora = Date.now();
+    if (janela && (k === 0 || agora - ultimoEnvio > 100)) {
+      ultimoEnvio = agora;
+      janela.webContents.send('exclusao', { atual: k + 1, total: validos.length });
+    }
     try {
       await shell.trashItem(c);
       excluidos.push(c);

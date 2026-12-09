@@ -217,6 +217,7 @@ main { flex: 1; display: flex; min-height: 0; }
   border-top: 1px solid var(--borda);
 }
 #selecaoTexto { flex: 1; font-weight: 600; }
+.barra-selecao .separador { width: 1px; align-self: stretch; background: var(--borda); }
 button.perigo-cheio { background: var(--perigo); border-color: var(--perigo); color: #fff; }
 button.perigo-cheio:hover:not(:disabled) { background: #a51f1f; }
 

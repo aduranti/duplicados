@@ -407,30 +407,68 @@ function atualizarBarraSelecao() {
   $('selecaoTexto').textContent = itens.length
     ? `${itens.length} imagem(ns) marcada(s) · ${formatarBytes(bytes)}`
     : 'Nenhuma imagem marcada';
-  $('btnExcluirMarcadas').disabled = !itens.length;
+  $('btnExcluirMarcadas').disabled = !itens.length || estado.excluindo;
+  $('btnManterRecomendadas').disabled = estado.excluindo;
   $('btnExcluirMarcadas').textContent = itens.length ? `Excluir ${itens.length} marcada(s)` : 'Excluir marcadas';
   $('btnLimparSelecao').disabled = !itens.length;
   $('btnMarcarExatas').hidden = !temExatas;
 }
 
 let temporizadorAviso = null;
-function avisar(texto) {
+function avisar(texto, duracaoMs = 3500) {
   const aviso = $('aviso');
   aviso.textContent = texto;
   aviso.hidden = false;
   clearTimeout(temporizadorAviso);
-  temporizadorAviso = setTimeout(() => (aviso.hidden = true), 3500);
+  temporizadorAviso = setTimeout(() => (aviso.hidden = true), duracaoMs);
 }
 
 $('btnExcluirMarcadas').addEventListener('click', () => excluir(itensMarcados()));
+$('btnManterRecomendadas').addEventListener('click', manterRecomendadas);
+
+function manterRecomendadas() {
+  const grupos = estado.resultado?.grupos || [];
+  const itens = grupos.flatMap((g) => g.itens.filter((it) => !it.sugerido));
+  if (!itens.length) return;
+  const bytes = itens.reduce((s, it) => s + it.tamanho, 0);
+  const semelhantes = grupos.filter((g) => g.tipo === 'semelhante').length;
+  const plural = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+
+  let detalhe = `${plural(grupos.length, 'grupo', 'grupos')} · ${formatarBytes(bytes)} serão liberados.`;
+  if (semelhantes) {
+    detalhe +=
+      `\n\nAtenção: ${plural(semelhantes, 'grupo tem', 'grupos têm')} imagens apenas semelhantes ` +
+      `(não idênticas). Se tiver dúvida, confira ${semelhantes === 1 ? 'esse grupo' : 'esses grupos'} antes.`;
+  }
+  excluir(itens, {
+    titulo: 'Manter as recomendadas',
+    mensagem: `Deseja manter somente as imagens recomendadas e excluir ${
+      itens.length === 1 ? 'a duplicada' : `as ${itens.length.toLocaleString('pt-BR')} duplicadas`
+    }?`,
+    detalhe,
+  });
+}
+
+api.aoExcluir(({ atual, total }) => {
+  if (total > 1) avisar(`Movendo para a Lixeira… ${atual.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')}`, 60000);
+});
 $('btnLimparSelecao').addEventListener('click', limparSelecao);
 $('btnMarcarExatas').addEventListener('click', marcarCopiasExatas);
 
 // ---------- exclusão ----------
 
-async function excluir(itens) {
-  if (!itens.length) return;
-  const r = await api.excluir(itens.map((i) => i.caminho));
+async function excluir(itens, opcoes) {
+  if (!itens.length || estado.excluindo) return;
+  estado.excluindo = true;
+  atualizarBarraSelecao();
+  let r;
+  try {
+    r = await api.excluir(itens.map((i) => i.caminho), opcoes);
+  } finally {
+    estado.excluindo = false;
+    $('aviso').hidden = true;
+    atualizarBarraSelecao();
+  }
   if (!r || r.cancelado || !r.excluidos.length) return;
 
   const removidos = new Set(r.excluidos);
