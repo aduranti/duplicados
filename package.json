@@ -1,13 +1,13 @@
 {
   "name": "imagens-duplicadas",
-  "version": "0.1.0",
-  "description": "Localiza imagens duplicadas (cópias exatas e semelhantes) e permite escolher quais excluir",
+  "version": "0.2.0",
+  "description": "Encontra imagens duplicadas e organiza fotos e vídeos em pastas por ano e mês",
   "productName": "Imagens Duplicadas",
   "main": "src/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "testar": "node scripts/testar-scanner.js",
+    "testar": "node scripts/testar-scanner.js && node scripts/testar-organizador.js",
     "dist": "electron-builder --win"
   },
   "build": {
@@ -45,6 +45,7 @@
     }
   },
   "dependencies": {
+    "exif-reader": "^2.0.3",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

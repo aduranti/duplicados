@@ -7,6 +7,13 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <nav class="abas">
+    <span class="marca">Imagens Duplicadas</span>
+    <button class="aba ativa" data-tela="telaDuplicadas">Duplicadas</button>
+    <button class="aba" data-tela="telaOrganizar">Organizar por data</button>
+  </nav>
+
+  <section id="telaDuplicadas" class="tela">
   <header class="barra">
     <button id="btnPasta">Escolher pasta…</button>
     <span id="pasta" class="pasta">Nenhuma pasta selecionada</span>
@@ -41,11 +48,60 @@
     <span class="separador"></span>
     <button id="btnManterRecomendadas" class="primario" title="Em todos os grupos, mantém a imagem recomendada e exclui as outras">Manter as recomendadas</button>
   </footer>
+  </section>
+
+  <section id="telaOrganizar" class="tela" hidden>
+    <div class="org-conteudo">
+      <div class="org-largura">
+        <div class="painel">
+          <h2>Organizar fotos e vídeos por ano e mês</h2>
+          <p class="ajuda">Os arquivos serão colocados em pastas como <code>2023\05 - Maio</code> dentro da pasta de destino. Nada é alterado até você confirmar.</p>
+
+          <div class="campo">
+            <span class="rotulo">Origem</span>
+            <button id="orgBtnOrigem">Escolher…</button>
+            <span id="orgOrigem" class="pasta">Pasta onde estão as fotos</span>
+          </div>
+          <div class="campo">
+            <span class="rotulo">Destino</span>
+            <button id="orgBtnDestino">Escolher…</button>
+            <span id="orgDestino" class="pasta">Pasta onde as fotos serão organizadas</span>
+          </div>
+          <div id="orgErroPastas" class="erro-pastas" hidden></div>
+
+          <div class="campo">
+            <span class="rotulo">Modo</span>
+            <label class="opcao"><input type="radio" name="orgModo" value="copiar" checked> <strong>Copiar</strong> <span class="ajuda">os originais ficam onde estão</span></label>
+            <label class="opcao"><input type="radio" name="orgModo" value="mover"> <strong>Mover</strong> <span class="ajuda">os arquivos saem da origem</span></label>
+          </div>
+          <div class="campo">
+            <span class="rotulo">Opções</span>
+            <label class="opcao"><input type="checkbox" id="orgSub" checked> Incluir subpastas</label>
+            <label class="opcao"><input type="checkbox" id="orgVideos" checked> Incluir vídeos</label>
+            <label class="opcao" title="Quando a foto não tem data no EXIF nem no nome do arquivo"><input type="checkbox" id="orgModificacao" checked> Usar a data de modificação quando não houver outra</label>
+          </div>
+
+          <div class="campo">
+            <span class="rotulo"></span>
+            <button id="orgBtnAnalisar" class="primario" disabled>Analisar</button>
+            <button id="orgBtnCancelar" hidden>Cancelar</button>
+          </div>
+          <div id="orgProgresso" class="progresso embutido" hidden>
+            <div class="trilho"><div id="orgBarra" class="preenchido"></div></div>
+            <span id="orgProgressoTexto"></span>
+          </div>
+        </div>
+
+        <div id="orgPlano" hidden></div>
+      </div>
+    </div>
+  </section>
 
   <div id="aviso" class="aviso" hidden></div>
 
   <div id="zoom" class="zoom" hidden><img id="zoomImg" alt=""></div>
 
   <script src="app.js"></script>
+  <script src="organizar.js"></script>
 </body>
 </html>

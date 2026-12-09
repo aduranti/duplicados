@@ -4,9 +4,14 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const sharp = require('sharp');
 const { analisar } = require('./scanner');
+const { planejar, executar } = require('./organizador');
 
 let janela = null;
 let sinalAtual = null;
+// Organizar: o plano fica só aqui; a tela recebe o resumo e pede para executar o plano atual.
+let planoAtual = null;
+let sinalOrganizar = null;
+const caminhosOrganizar = new Set(); // pasta de destino e relatórios que a tela pode abrir
 // Só arquivos vindos da última análise podem ser exibidos ou excluídos.
 const caminhosAnalisados = new Set();
 
@@ -29,6 +34,7 @@ function criarJanela() {
   janela.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   janela.on('closed', () => {
     if (sinalAtual) sinalAtual.cancelado = true;
+    if (sinalOrganizar) sinalOrganizar.cancelado = true;
     janela = null;
   });
 }
@@ -36,9 +42,32 @@ function criarJanela() {
 app.whenReady().then(criarJanela);
 app.on('window-all-closed', () => app.quit());
 
-ipcMain.handle('escolher-pasta', async () => {
+function formatarBytes(b) {
+  const unidades = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let v = b;
+  let i = 0;
+  while (v >= 1024 && i < unidades.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v.toLocaleString('pt-BR', { maximumFractionDigits: i && v < 10 ? 1 : 0 })} ${unidades[i]}`;
+}
+
+function enviadorDeProgresso(canal) {
+  let ultimaEtapa = null;
+  let ultimoEnvio = 0;
+  return (p) => {
+    const agora = Date.now();
+    if (p.etapa === ultimaEtapa && agora - ultimoEnvio < 80 && p.atual !== p.total) return;
+    ultimaEtapa = p.etapa;
+    ultimoEnvio = agora;
+    if (janela) janela.webContents.send(canal, p);
+  };
+}
+
+ipcMain.handle('escolher-pasta', async (_e, titulo) => {
   const r = await dialog.showOpenDialog(janela, {
-    title: 'Escolha a pasta com as fotos',
+    title: typeof titulo === 'string' ? titulo.slice(0, 120) : 'Escolha a pasta com as fotos',
     properties: ['openDirectory'],
   });
   return r.canceled ? null : r.filePaths[0];
@@ -90,7 +119,74 @@ ipcMain.handle('previa', async (_e, caminho, tamanho) => {
 });
 
 ipcMain.handle('mostrar-na-pasta', (_e, caminho) => {
-  if (caminhosAnalisados.has(caminho)) shell.showItemInFolder(caminho);
+  if (caminhosAnalisados.has(caminho) || caminhosOrganizar.has(caminho)) shell.showItemInFolder(caminho);
+});
+
+ipcMain.handle('abrir-caminho', (_e, caminho) => {
+  if (caminhosOrganizar.has(caminho)) return shell.openPath(caminho);
+});
+
+// ---------- Organizar ----------
+
+ipcMain.handle('org-planejar', async (_e, origem, destino, opcoes) => {
+  if (sinalOrganizar) throw new Error('Já existe uma organização em andamento.');
+  sinalOrganizar = { cancelado: false };
+  planoAtual = null;
+  try {
+    planoAtual = await planejar(origem, destino, opcoes, enviadorDeProgresso('org-progresso'), sinalOrganizar);
+    return planoAtual.resumo;
+  } catch (e) {
+    if (e.name === 'Cancelado') return { cancelado: true };
+    throw e;
+  } finally {
+    sinalOrganizar = null;
+  }
+});
+
+ipcMain.handle('org-executar', async () => {
+  if (sinalOrganizar) throw new Error('Já existe uma organização em andamento.');
+  if (!planoAtual) throw new Error('Analise as pastas antes de organizar.');
+  const { resumo } = planoAtual;
+  const mover = resumo.modo === 'mover';
+  const qtd = resumo.totais.arquivos.toLocaleString('pt-BR');
+  const { response } = await dialog.showMessageBox(janela, {
+    type: mover ? 'warning' : 'question',
+    title: 'Organizar fotos',
+    message: `${mover ? 'Mover' : 'Copiar'} ${qtd} arquivo(s) (${formatarBytes(resumo.totais.bytes)}) para a pasta de destino, organizados por ano e mês?`,
+    detail:
+      `Destino: ${resumo.destino}\n\n` +
+      (mover
+        ? 'Os arquivos sairão da pasta de origem.'
+        : 'Os arquivos originais não serão alterados.') +
+      '\nUm relatório (CSV) com a origem e o destino de cada arquivo será salvo na pasta de destino.',
+    buttons: [mover ? 'Mover' : 'Copiar', 'Cancelar'],
+    defaultId: mover ? 1 : 0,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response !== 0) return { cancelado: true, naoIniciado: true };
+
+  sinalOrganizar = { cancelado: false };
+  let ultimoEnvio = 0;
+  const aoProgresso = (p) => {
+    const agora = Date.now();
+    if (agora - ultimoEnvio < 80 && p.atual !== p.total) return;
+    ultimoEnvio = agora;
+    if (janela) janela.webContents.send('org-execucao', p);
+  };
+  try {
+    const resultado = await executar(planoAtual, aoProgresso, sinalOrganizar);
+    caminhosOrganizar.add(resultado.destino);
+    caminhosOrganizar.add(resultado.relatorio);
+    return resultado;
+  } finally {
+    planoAtual = null; // o disco mudou: um novo plano é obrigatório
+    sinalOrganizar = null;
+  }
+});
+
+ipcMain.handle('org-cancelar', () => {
+  if (sinalOrganizar) sinalOrganizar.cancelado = true;
 });
 
 ipcMain.handle('excluir', async (_e, caminhos, opcoes = {}) => {

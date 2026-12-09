@@ -17,14 +17,10 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const sharp = require('sharp');
+const { EXTENSOES_IMAGEM, Cancelado, verificarCancelamento, emParalelo, listarArquivos } = require('./arquivos');
 
 sharp.cache(false);
 
-const EXTENSOES = new Set([
-  '.jpg', '.jpeg', '.jfif', '.png', '.webp', '.gif', '.bmp',
-  '.tif', '.tiff', '.heic', '.heif', '.avif',
-]);
-const PASTAS_IGNORADAS = new Set(['$recycle.bin', 'system volume information', 'node_modules', '.git']);
 const BYTES_HASH_PARCIAL = 64 * 1024;
 const CONCORRENCIA = Math.max(2, Math.min(8, os.cpus().length));
 // Com 8 faixas de 8 bits, duas hashes a distância <= 7 compartilham ao menos uma faixa inteira.
@@ -33,29 +29,6 @@ const LIMIAR_MAXIMO = 7;
 // miniatura colorida 8x8: a maior diferença de canal entre regiões. Mesma imagem
 // redimensionada/recomprimida fica até ~25; mesma arte em outras cores passa de 50.
 const LIMITE_DIFERENCA_COR = 36;
-
-class Cancelado extends Error {
-  constructor() {
-    super('Análise cancelada');
-    this.name = 'Cancelado';
-  }
-}
-
-function verificarCancelamento(sinal) {
-  if (sinal && sinal.cancelado) throw new Cancelado();
-}
-
-async function emParalelo(itens, limite, fn, sinal) {
-  let proximo = 0;
-  const trabalhadores = Array.from({ length: Math.min(limite, itens.length) }, async () => {
-    while (proximo < itens.length) {
-      verificarCancelamento(sinal);
-      const i = proximo++;
-      await fn(itens[i], i);
-    }
-  });
-  await Promise.all(trabalhadores);
-}
 
 class UniaoBusca {
   constructor(n) {
@@ -85,32 +58,6 @@ function agrupar(indices, chave) {
     lista.push(i);
   }
   return [...mapa.values()].filter((l) => l.length > 1);
-}
-
-async function listarImagens(raiz, incluirSubpastas, sinal, erros, aoAvancar) {
-  const encontrados = [];
-  const pilha = [raiz];
-  while (pilha.length) {
-    verificarCancelamento(sinal);
-    const pasta = pilha.pop();
-    let entradas;
-    try {
-      entradas = await fsp.readdir(pasta, { withFileTypes: true });
-    } catch (e) {
-      erros.push({ caminho: pasta, erro: e.message });
-      continue;
-    }
-    for (const ent of entradas) {
-      const caminho = path.join(pasta, ent.name);
-      if (ent.isDirectory()) {
-        if (incluirSubpastas && !PASTAS_IGNORADAS.has(ent.name.toLowerCase())) pilha.push(caminho);
-      } else if (ent.isFile() && EXTENSOES.has(path.extname(ent.name).toLowerCase())) {
-        encontrados.push(caminho);
-      }
-    }
-    aoAvancar(encontrados.length);
-  }
-  return encontrados.sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
 async function hashParcial(caminho) {
@@ -222,7 +169,7 @@ async function analisar(raiz, opcoes = {}, aoProgresso = () => {}, sinal = { can
   const progresso = (etapa, atual, total) => aoProgresso({ etapa, atual, total });
 
   // 1. Listagem
-  const caminhos = await listarImagens(raiz, incluirSubpastas, sinal, erros, (n) =>
+  const caminhos = await listarArquivos(raiz, { extensoes: EXTENSOES_IMAGEM, incluirSubpastas }, sinal, erros, (n) =>
     progresso('Procurando imagens', n, 0),
   );
 
@@ -397,4 +344,4 @@ async function analisar(raiz, opcoes = {}, aoProgresso = () => {}, sinal = { can
   };
 }
 
-module.exports = { analisar, compararPreferencia, Cancelado, EXTENSOES, LIMIAR_MAXIMO };
+module.exports = { analisar, compararPreferencia, Cancelado, hashCompleto, LIMIAR_MAXIMO };
