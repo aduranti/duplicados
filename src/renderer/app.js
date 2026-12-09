@@ -153,24 +153,67 @@ function mostrarMensagem(texto) {
   $('comparacao').replaceChildren(el('div', { class: 'vazio', text: texto }));
 }
 
+function plural(n, um, varios) {
+  return `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+}
+
+function totaisPorTipo(grupos, tipo) {
+  const lista = tipo ? grupos.filter((g) => g.tipo === tipo) : grupos;
+  return {
+    arquivos: lista.reduce((s, g) => s + g.itens.length - 1, 0),
+    bytes: lista.reduce((s, g) => s + g.recuperavel, 0),
+  };
+}
+
 function renderizarResumo() {
   const r = estado.resultado;
-  const extras = r.grupos.reduce((s, g) => s + g.itens.length - 1, 0);
-  const recuperavel = r.grupos.reduce((s, g) => s + g.recuperavel, 0);
-  const partes = [
-    el('span', {}, el('strong', { text: r.totalArquivos.toLocaleString('pt-BR') }), ' imagens analisadas'),
-    el('span', {}, el('strong', { text: r.grupos.length.toLocaleString('pt-BR') }), ' grupos de duplicadas'),
-    el('span', {}, el('strong', { text: extras.toLocaleString('pt-BR') }), ' arquivos excedentes'),
-    el('span', {}, el('strong', { text: formatarBytes(recuperavel) }), ' podem ser liberados'),
-  ];
-  if (estado.liberado > 0) {
-    partes.push(el('span', { class: 'ok' }, el('strong', { text: formatarBytes(estado.liberado) }), ' já enviados para a Lixeira'));
+  const total = totaisPorTipo(r.grupos);
+  const partes = [];
+
+  // Destaque: quanto espaço pode ser recuperado
+  if (total.arquivos > 0) {
+    partes.push(
+      el(
+        'div',
+        { class: 'destaque-espaco' },
+        el('div', { class: 'valor', text: formatarBytes(total.bytes) }),
+        el('div', { class: 'texto' }, 'podem ser recuperados excluindo ', el('strong', { text: plural(total.arquivos, 'arquivo duplicado', 'arquivos duplicados') })),
+      ),
+    );
+    const quebra = el('div', { class: 'quebra' });
+    for (const [tipo, rotulo] of [['exata', 'Cópias exatas'], ['semelhante', 'Semelhantes']]) {
+      const t = totaisPorTipo(r.grupos, tipo);
+      if (!t.arquivos) continue;
+      quebra.append(el('div', {}, el('span', { class: `tag ${tipo}`, text: rotulo }), ` ${plural(t.arquivos, 'arquivo', 'arquivos')} · ${formatarBytes(t.bytes)}`));
+    }
+    partes.push(quebra);
+  } else {
+    partes.push(
+      el(
+        'div',
+        { class: 'destaque-espaco' },
+        el('div', { class: 'texto', text: estado.liberado > 0 ? 'Todas as duplicadas foram resolvidas.' : 'Nenhuma imagem duplicada encontrada.' }),
+      ),
+    );
   }
-  partes.push(el('span', { class: 'tempo', text: `(${(r.duracaoMs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)` }));
+
+  if (estado.liberado > 0) {
+    partes.push(el('div', { class: 'liberado' }, '✓ ', el('strong', { text: formatarBytes(estado.liberado) }), ' já enviados para a Lixeira'));
+  }
+
+  const segundos = (r.duracaoMs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const estatisticas = el(
+    'div',
+    { class: 'estatisticas' },
+    el('span', { text: `${plural(r.totalArquivos, 'imagem analisada', 'imagens analisadas')} em ${segundos} s` }),
+    r.grupos.length ? el('span', { text: plural(r.grupos.length, 'grupo de duplicadas', 'grupos de duplicadas') }) : null,
+  );
   if (r.erros.length) {
     const lista = el('ul', {}, ...r.erros.map((e) => el('li', {}, el('code', { text: e.caminho }), ` — ${e.erro}`)));
-    partes.push(el('details', { class: 'erros' }, el('summary', { text: `${r.erros.length} arquivo(s) não puderam ser lidos` }), lista));
+    estatisticas.append(el('details', { class: 'erros' }, el('summary', { text: `${plural(r.erros.length, 'arquivo não pôde ser lido', 'arquivos não puderam ser lidos')}` }), lista));
   }
+  partes.push(estatisticas);
+
   $('resumo').replaceChildren(...partes);
   $('resumo').hidden = false;
 }
@@ -432,7 +475,6 @@ function manterRecomendadas() {
   if (!itens.length) return;
   const bytes = itens.reduce((s, it) => s + it.tamanho, 0);
   const semelhantes = grupos.filter((g) => g.tipo === 'semelhante').length;
-  const plural = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
   let detalhe = `${plural(grupos.length, 'grupo', 'grupos')} · ${formatarBytes(bytes)} serão liberados.`;
   if (semelhantes) {
