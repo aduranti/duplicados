@@ -14,7 +14,7 @@ App desktop (Windows) com duas funções:
 
 ## Organizar por data
 
-- Destino em pastas `2023 - Maio` e `Sem data`.
+- Destino em pastas `2023\05 - Maio` e `Sem data`.
 - **Data usada**, nesta ordem: EXIF da foto (data em que foi tirada) → data no nome do arquivo (`IMG_20230514_…`, `IMG-20230514-WA0001`, `Screenshot_2023-05-14…`) → EXIF de alteração → data de modificação (opcional). A data de criação do Windows não é usada, porque muda a cada cópia.
 - **Copiar** (padrão) ou **Mover**. Mover no mesmo disco não precisa de espaço extra; nos outros casos o app compara o tamanho total + folga (5%, mínimo de 200 MB) com o espaço livre do destino e bloqueia se faltar.
 - O destino não pode ser a própria origem nem ficar dentro dela.
