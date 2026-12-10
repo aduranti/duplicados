@@ -9,8 +9,16 @@ App desktop (Windows) com duas funções:
 
 - **Cópias exatas:** arquivos byte a byte idênticos (SHA-256, com pré-filtro por tamanho e pelos primeiros 64 KB).
 - **Semelhantes:** a mesma imagem redimensionada, recomprimida ou em outro formato (dHash de 64 bits; a "Tolerância" é a distância de Hamming máxima, de 1 a 7).
-- A exclusão sempre move para a **Lixeira do Windows**, com confirmação.
+- **Cores:** a mesma arte em cores diferentes (ex.: logo preto e logo colorido) não é agrupada. Além do dHash, o app compara uma assinatura de cor 8x8 (diferença máxima de 36 por canal).
 - Em cada grupo, sugere manter a imagem de maior resolução, depois o maior arquivo e depois o mais antigo.
+- Ao terminar a análise, o resumo mostra quantos arquivos duplicados existem e quantos MB podem ser recuperados.
+- **Exclusão:**
+  - Clique num grupo para ver as imagens lado a lado.
+  - Marque várias imagens com a caixa **Marcar para excluir** e use **Excluir marcadas**. O app não deixa marcar todas as imagens de um grupo.
+  - **Marcar todas as cópias exatas** marca as cópias, mantendo a sugerida de cada grupo.
+  - **Manter as recomendadas** exclui tudo que não é recomendado em todos os grupos, depois de uma confirmação. Ela avisa quando há grupos de semelhantes para conferir.
+  - A exclusão sempre move para a **Lixeira do Windows**, com confirmação.
+- Arquivos vazios (0 bytes) ou corrompidos aparecem em "não puderam ser lidos".
 
 ## Organizar por data
 
@@ -19,7 +27,8 @@ App desktop (Windows) com duas funções:
 - **Copiar** (padrão) ou **Mover**. Mover no mesmo disco não precisa de espaço extra; nos outros casos o app compara o tamanho total + folga (5%, mínimo de 200 MB) com o espaço livre do destino e bloqueia se faltar.
 - O destino não pode ser a própria origem nem ficar dentro dela.
 - Primeiro é feita uma **análise sem alterar nada**: totais, espaço, de onde vieram as datas, árvore de pastas e conflitos.
-- **Conflitos:** arquivo idêntico já presente no destino é ignorado; mesmo nome com conteúdo diferente é renomeado (`foto (1).jpg`).
+- Inclui vídeos (`.mp4 .mov .m4v .3gp .avi .mkv .wmv .mts`); a opção pode ser desligada.
+- **Conflitos:** arquivo idêntico já presente no destino é ignorado; cópia idêntica dentro da própria origem é ignorada; mesmo nome com conteúdo diferente é renomeado (`foto (1).jpg`).
 - As cópias mantêm a data de modificação original. Ao mover para outro disco, o original só é apagado depois que a cópia é conferida.
 - Um relatório `organizacao-AAAA-MM-DD_hh-mm-ss.csv` (origem → destino de cada arquivo) é gravado no destino durante a execução. Se a operação for cancelada, o que já foi feito fica registrado.
 
@@ -55,3 +64,19 @@ Os executáveis não são assinados. Na primeira execução o Windows SmartScree
 - **HEIC (iPhone):** o sharp padrão não decodifica HEIC. Cópias exatas em HEIC são detectadas, mas não há prévia nem detecção de semelhantes; esses arquivos aparecem em "não puderam ser lidos".
 - Pastas do OneDrive com "arquivos sob demanda" são baixadas ao serem lidas.
 - Imagens recortadas ou editadas (filtros) geralmente não são consideradas semelhantes.
+- **Vídeos no Organizar:** a data vem do nome do arquivo ou da data de modificação. A data gravada dentro do vídeo não é lida.
+- **Mover:** as pastas que ficam vazias na origem não são apagadas.
+
+## Versões
+
+- **0.2.0** (2026-12-09)
+  - Nova aba **Organizar por data**.
+  - App renomeado de "Imagens Duplicadas" para **Organizador de Fotos**. O `appId` foi mantido, então o novo instalador deve atualizar a versão antiga.
+  - Botão **Manter as recomendadas**.
+  - Resumo do espaço recuperável.
+- **0.1.0**
+  - Análise de duplicadas exatas e semelhantes.
+  - Checagem de cor.
+  - Seleção múltipla.
+  - Exclusão para a Lixeira.
+  - Instalador e versão portátil.
