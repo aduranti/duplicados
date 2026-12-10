@@ -21,7 +21,7 @@ function criarJanela() {
     height: 900,
     minWidth: 1000,
     minHeight: 650,
-    title: 'Imagens Duplicadas',
+    title: 'Organizador de Fotos',
     backgroundColor: '#f4f5f7',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

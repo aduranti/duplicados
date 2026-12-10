@@ -2,7 +2,7 @@
   "name": "imagens-duplicadas",
   "version": "0.2.0",
   "description": "Encontra imagens duplicadas e organiza fotos e vídeos em pastas por ano e mês",
-  "productName": "Imagens Duplicadas",
+  "productName": "Organizador de Fotos",
   "main": "src/main.js",
   "private": true,
   "scripts": {
@@ -12,7 +12,7 @@
   },
   "build": {
     "appId": "br.local.imagens-duplicadas",
-    "productName": "Imagens Duplicadas",
+    "productName": "Organizador de Fotos",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -37,11 +37,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Imagens Duplicadas",
-      "artifactName": "Imagens-Duplicadas-Setup-${version}.${ext}"
+      "shortcutName": "Organizador de Fotos",
+      "artifactName": "Organizador-de-Fotos-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Imagens-Duplicadas-Portatil-${version}.${ext}"
+      "artifactName": "Organizador-de-Fotos-Portatil-${version}.${ext}"
     }
   },
   "dependencies": {
